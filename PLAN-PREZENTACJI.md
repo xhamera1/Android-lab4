@@ -1,118 +1,155 @@
 # Lab 4 — Integracja z platformą Android
 
-[Wspólna prezentacja Lab 4 na SharePoincie](https://aghedupl-my.sharepoint.com/:p:/g/personal/pchamera_student_agh_edu_pl/IQAU2seGffEASpqTCAoYodKEAc1WCAqI5ZsmTJd7XS1gm14?e=njfVf9)
+**Laboratorium Programowanie Urządzeń Android · 11.12**\
+Prowadzący: dr inż. Paweł Skrzyński
 
 ## Podział pracy i czas zajęć
 
 | Osoba | Czas od startu | Slajdy | Co przygotowuje i prowadzi |
 |---|---:|---:|---|
-| 1 | 0:00–0:28 (28 min) | 1–17 | Otwarcie zajęć i komunikacja z innymi aplikacjami. Intenty jawne i niejawne, `ACTION_SEND`, systemowy panel udostępniania. Pokaz udostępnienia tekstu. |
-| 2 | 0:28–0:55 (27 min) | 18–33 | Wynik operacji systemowej i dostęp do danych użytkownika. Activity Result API, Photo Picker, `Uri` i uprawnienia. Pokaz wyboru zdjęcia i anulowania. |
-| 3 | 0:55–1:20 (25 min) | 34–49 | Powiadomienia lokalne. Kanały, `POST_NOTIFICATIONS`, `NotificationCompat`, `PendingIntent`. Pokaz odmowy, zgody i otwarcia karty z powiadomienia. |
-| 4 | 1:20–2:00 (40 min) | 50–58 | Prowadzenie ćwiczeń. Składa starter i wersję wzorcową, przygotowuje instrukcję oraz mapę TODO, pilnuje czasu i omawia rozwiązania. |
+| 1 | 0:00–0:19 (19 min) | 1–16 | Wprowadzenie, mapa funkcji **Karty produktu** i **Services**. Jawny intent, manifest, cykl życia, pojęcia bound i foreground service. Pokaz sprawdzenia dostępności z Logcat. |
+| 2 | 0:19–0:37 (18 min) | 17–29 | **Broadcast Receivers i uprawnienia**. Przepływ wyniku z usługi, rejestracja w cyklu życia, zgoda w czasie działania. Pokaz **Photo Picker i aparatu** jako przykładów dostępu do jednego zdjęcia. |
+| 3 | 0:37–0:55 (18 min) | 30–44 | **Content Providers i powiadomienia**. Odczyt opisu, `FileProvider`, udostępnianie tekstu i TXT, kontakt i szkic SMS, schowek. Kanał powiadomień, zgoda i `PendingIntent`. |
+| 4 | 0:55–2:00 (65 min) | 45–58 | **40 min praktyki** z pokazem rozwiązania po każdym zadaniu, **10 min pytań i dyskusji** oraz **15 min pracy własnej**. Przygotowuje starter i wersję wzorcową z rozszerzeniem **Udostępnij zdjęcie**. |
 
-**Forma zajęć.** Części 1–3 to wykład i pokazy na emulatorze prowadzone przez prezenterów. Uczestnicy uruchamiają projekt, uzupełniają kod i sprawdzają wyniki w części 4. Rozpiska obejmuje **58 slajdów**. Na slajdach technicznych wystarczy jeden schemat, zrzut ekranu albo krótki fragment kodu z komentarzem prowadzącego.
+**120 minut zajęć** to 55 min wykładu i pokazów, 40 min praktyki, 10 min pytań i dyskusji oraz ostatnie 15 min pracy własnej. W częściach 1–3 prezenterzy samodzielnie prowadzą pokazy. Pytania do grupy są przewidziane w osobnym bloku po ćwiczeniach. [Zasady i zakres laboratorium, s. 1–2](../wyklady/General/General/00-lab-intro.pdf)
 
-**Wspólna aplikacja — „Karta produktu”.** Jeden gotowy ekran z przykładowym produktem i trzema przyciskami: **Udostępnij**, **Wybierz zdjęcie**, **Pokaż powiadomienie**. Przykład nawiązuje do Gadżetowni z labu 3. Proponowany starter używa Kotlin, widoków XML i View Binding, jak wcześniejsze projekty. Dane produktu są lokalne, więc wszystkie trzy funkcje można wypróbować po uruchomieniu aplikacji bez internetu.
+### Działające demo „Karta produktu”
 
-**Co wykorzystujemy z poprzednich zajęć.** Lab 1 wprowadził manifest, nawigację i podstawy uprawnień, a ćwiczenie filmowe dawało gotową listę i numerowane TODO. Lab 2 połączył demo z działającym szkieletem, mapą luk i podpowiedziami w `TASK.md`. Lab 3 pokazał, jak przypisać każdej luce konkretny plik, slajd i sposób sprawdzenia. W labie 4 przejmujemy ten format. Uprawnienia i manifest z labu 1 pokazujemy teraz w konkretnym przepływie, a nawiązanie do WorkManagera z labu 3 wystarczy przy omawianiu zastosowań powiadomień. [Zadanie z labu 1](../lab1/ZadanieLab1/ZadanieLab1/README.md) · [Instrukcja labu 2](../lab2/CatalogLab2-task/CatalogLab2/TASK.md) · [Slajdy 58–59 labu 3](../lab3/lab3-siec_i_synchronizacja_danych.pdf#page=58) · [Instrukcja labu 3](../lab3/Gadzetownia-task/gadzetownia-main/TASK.md)
+Jedna aplikacja z lokalnymi danymi produktu **Słuchawki Nova** prowadzi przez cały wykład. Na początku pokaż dwa zrzuty przewijanej karty. Pierwszy obejmuje nazwę, cenę i trzy główne akcje, drugi sekcje **Zdjęcie produktu** i **Udostępnianie**. Powiąż każdą funkcję z Androidem w jednym zdaniu. Szczegóły pojawiają się w kolejnych częściach. Projekt jest napisany w Kotlinie, ma layout XML i używa View Binding. [Działający projekt](README.md) · [Uruchomienie i scenariusze demo](Postepy-projektu.md)
 
-## Część 1 — Intenty i komunikacja z innymi aplikacjami
+| Funkcja karty | Mechanizm Androida i obserwacja | Gdzie w prezentacji |
+|---|---|---:|
+| **Sprawdź dostępność** | `Service` oblicza lokalny wynik. Własny broadcast przekazuje go do `BroadcastReceiver`, a karta pokazuje „Produkt dostępny”. | 6–24 |
+| **Pobierz opis** | `ContentResolver` pobiera jeden rekord z prywatnego `ProductProvider` po URI `content://`. | 30–35 |
+| **Pokaż powiadomienie** | Zgoda `POST_NOTIFICATIONS`, kanał i powiadomienie. Dotknięcie otwiera kartę przez `PendingIntent`. | 25–27, 40–43 |
+| **Wybierz zdjęcie** i **Zrób zdjęcie** | Photo Picker daje dostęp do wybranego obrazu. Systemowy aparat zapisuje zdjęcie pod przekazanym URI `FileProvider`. Oba wyniki trafiają do podglądu na karcie. | 28–29, 36 |
+| **Udostępnij kartę** | `ACTION_SEND` otwiera systemowy panel z tekstem albo plikiem `karta-produktu.txt`. Wariant pliku przekazuje URI i czasowe prawo odczytu. | 36–37 |
+| **Skopiuj nazwę i cenę** | `ClipboardManager` przekazuje tekst do systemowego schowka. | 39 |
+| **Poleć kontaktowi przez SMS** | Systemowy wybierak udostępnia wybrany numer. Aplikacja otwiera szkic SMS z adresatem i tekstem karty. | 38 |
 
-1. **Integracja z platformą Android.** Tytuł przedmiotu, numer laboratorium, temat i skład zespołu.
-2. **Plan zajęć.** Przedstaw trzy bloki wykładu i blok ćwiczeń. Na osi czasu zaznacz rozpoczęcie pracy ze starterem.
-3. **Aplikacja „Karta produktu”.** Pokaż zrzut karty z danymi produktu i trzema przyciskami. Podpisz, która funkcja otwiera panel udostępniania, która picker, a która publikuje powiadomienie.
-4. **Platforma obsługuje operacje poza ekranem aplikacji.** Pokaż schemat `Karta produktu → Android → aplikacja odbierająca tekst`. Opisz, gdzie powstają dane i gdzie użytkownik wybiera odbiorcę.
-5. **Intent jako żądanie wykonania akcji.** Zdefiniuj `Intent` i powiąż go z `startActivity()` na schemacie od kliknięcia do uruchomienia aktywności.
-6. **Co można zapisać w intencie.** Zestaw nazwę komponentu, akcję, dane lub typ MIME oraz extras. Do każdego pola dopisz konkretny przykład z prezentacji.
-7. **Intent jawny.** Pokaż krótkie wywołanie z `ProductActivity::class.java` i wskaż klasę, która zostanie uruchomiona. Do tego przykładu wraca część o powiadomieniach.
-8. **Intent niejawny.** Pokaż `ACTION_VIEW` z adresem HTTPS. Android dobiera aplikację, która może obsłużyć tę akcję i dane.
-9. **Filtr intencji w manifeście.** Przypomnij wpis `MAIN` / `LAUNCHER` z labu 1, a następnie pokaż krótki filtr odbiorcy deklarujący obsługę `ACTION_SEND` dla `text/plain`.
-10. **Jak system dobiera odbiorcę.** Na przykładzie tekstu prześledź dopasowanie akcji i typu MIME. Pokaż, skąd bierze się lista aplikacji w panelu.
-11. **Dane udostępniane z karty.** Pokaż przykładową wiadomość z nazwą i ceną produktu. Wskaż, skąd funkcja udostępniania bierze gotowy tekst.
-12. **Akcja** `ACTION_SEND`**.** Pokaż pierwszy fragment funkcji Kotlin, który tworzy intent do udostępnienia i ustawia typ `text/plain`.
-13. **Treść w** `EXTRA_TEXT`**.** Rozwiń ten sam przykład o przekazanie gotowego tekstu przez `putExtra()`.
-14. **Systemowy panel udostępniania.** Pokaż `Intent.createChooser()` i zrzut panelu. Wskaż podgląd treści oraz wybór aplikacji.
-15. **Od przycisku do otwarcia panelu.** Złóż krótkie fragmenty w ciąg `onClick → shareProduct() → createChooser() → startActivity()`. Zaznacz miejsce, w którym zaczyna się działanie systemu.
-16. **Powrót do karty po zamknięciu panelu.** Na dwóch zrzutach pokaż panel i kartę po naciśnięciu Wstecz. Wprowadź następną część przykładem wyboru zdjęcia, którego wynik aktualizuje kartę.
-17. **Pokaz udostępniania na emulatorze.** Prowadzący uruchamia kartę, otwiera panel, pokazuje w nim tekst produktu i wraca do aplikacji.
+Na pokaz przygotujcie **Medium Phone API 37**. Do systemowego wybieraka skopiujcie [zdjęcia demonstracyjne](app/src/main/assets/demo-photos/) z repozytorium do albumu **Lab4** na emulatorze. Zdjęcia można też otworzyć na karcie przez **Wybierz zdjęcie demo**, korzystając z plików dołączonych do APK. Sprawdźcie aparat i lokalny kontakt **Anna Testowa** lub **Marek Testowy**. Zróbcie zapasowe zrzuty wyboru zdjęcia, obu wariantów udostępniania, dialogu zgody i panelu powiadomień. Do pokazu wysyłania wystarczy widok szkicu SMS. [Instrukcja uruchomienia](README.md#run-the-app)
 
-**Czas.** 4 min na slajdy 1–3, 17 min na slajdy 4–16 i 7 min na pokaz ze slajdu 17. Osoba 1 przekazuje osobie 4 działającą funkcję udostępniania i opis oczekiwanego efektu TODO 1. [Intenty i filtry](https://developer.android.com/guide/components/intents-filters) · [Udostępnianie danych](https://developer.android.com/training/sharing/send)
+## Co już jest na wykładach
 
-## Część 2 — Activity Result API, Photo Picker i uprawnienia
+| Materiał | Co można wykorzystać w Lab 4 |
+|---|---|
+| **Wykład 1, s. 38–42, 46–52 i 70–72** | Na s. 38–42 prowadzący wprowadza cztery rodzaje komponentów i pokazuje proste deklaracje `Service`, `ContentProvider` oraz `BroadcastReceiver` w Javie. S. 46–52 omawiają `Intent`, a s. 70–72 manifest, uprawnienia w czasie działania, zgodę na powiadomienia i ograniczenia pracy w tle. Dobre otwarcie wykładu. U nas rozwijamy przykłady w Kotlinie i pokazujemy cały przepływ od kodu do efektu na ekranie. [Wykład 1 — Wprowadzenie](../wyklady/General/General/wyklad1-2026/01-wprowadzenie.pdf#page=38) |
+| **Wykład 2, s. 37–43, 53–58 i 60–64** | Manifest, `android:exported` i uprawnienia są już objaśnione. Na s. 57 jest kod `ACTION_SEND` i systemowego panelu udostępniania, a na s. 58 przykład wyniku z systemowego wyboru obrazu. Najbardziej przydatne są s. 60–64 z odbiornikiem własnego broadcastu, rejestracją w `onStart()`, wyrejestrowaniem w `onStop()`, flagą `RECEIVER_NOT_EXPORTED` i `setPackage()`. U nas nadawcą zdarzenia jest usługa, a odbiornikiem karta produktu. [Wykład 2 — SDK, Studio i Gradle](../wyklady/General/General/wyklad2-2026/02-android-sdk-studio-gradle-2026.pdf#page=60) |
+| **Wykłady 3–4, materiały o GUI, Kotlinie i Compose** | Materiały o GUI koncentrują się na widokach, listach i fragmentach. W prezentacji o Kotlinie jest gotowy przykład bezpiecznego odczytu opcjonalnej wartości z extras, s. 40 w PPTX z wykładu 3 i s. 44 w PDF z wykładu 4. Można wykorzystać ten zapis przy odbiorze broadcastu. Slajdy o Compose są przydatne do UI, a przykład integracji z platformą jest w towarzyszącym im projekcie JetSurvey. [Kotlin, s. 44](../wyklady/General/General/Wyklad4-2026/04-kotlin-dla-programistow-java-android-2026.pdf#page=44) |
+| **JetSurvey z wykładu 4** | W `AndroidManifest.xml` jest deklaracja `FileProvider` z `android:exported="false"` i czasowym przyznawaniem praw do URI. `filepaths.xml` ogranicza dostęp do katalogu `photos` w cache, a `PhotoUriManager.kt` tworzy URI przez `getUriForFile()`. To materiał uzupełniający do slajdu 36, który pokazuje odpowiednik z naszej aplikacji. [Manifest JetSurvey](../wyklady/General/General/Wyklad4-2026/05-JetSurvey-example/app/src/main/AndroidManifest.xml) · [PhotoUriManager.kt](../wyklady/General/General/Wyklad4-2026/05-JetSurvey-example/app/src/main/java/com/example/compose/jetsurvey/survey/PhotoUriManager.kt) |
 
-18. **Operacja z wynikiem.** Na schemacie zaznacz przepływ `przycisk → ekran systemowy → wynik → aktualizacja karty`.
-19. **Photo Picker w systemie Android.** Pokaż zrzut ekranu wyboru zdjęcia. Wybrany obraz trafi do podglądu na karcie produktu.
-20. **Elementy Activity Result API.** Na jednym schemacie przedstaw kontrakt, launcher i callback. Podpisz, który element opisuje operację, który ją wywołuje, a który odbiera wynik.
-21. **Wejście i wynik kontraktu.** Dla `ActivityResultContracts.PickVisualMedia()` pokaż wejściowy `PickVisualMediaRequest` i wynik `Uri?`.
-22. **Rejestracja launchera.** Pokaż `registerForActivityResult` jako pole `ProductActivity` i wskaż miejsce na callback. Rejestracja odbywa się przy tworzeniu aktywności.
-23. **Uruchomienie wyboru obrazu.** Przedstaw `launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))` w obsłudze przycisku „Wybierz zdjęcie”.
-24. **Callback po wybraniu pliku.** Przejdź od zwróconego `Uri` do wywołania `showPreview(uri)`. Pokaż stan karty przed i po wyborze.
-25. **Anulowanie wyboru.** Pokaż przypadek `null` i zachowanie dotychczasowego obrazu. Na schemacie zaznacz oba możliwe wyniki callbacku.
-26. **Co oznacza** `content://`**.** Pokaż przykładowy `Uri` i wyjaśnij, że wskazuje treść udostępnioną przez dostawcę danych. Android pozwala odczytać ją przez `ContentResolver`.
-27. **Podgląd obrazu w widoku XML.** Wskaż `ImageView` na layoucie i metodę `showPreview(uri)` w aktywności. Wyjaśnij, gdzie wynik systemowy staje się zmianą widoczną w aplikacji.
-28. **Dostęp do wskazanego obrazu.** Pokaż, jak wybór w Photo Pickerze daje aplikacji dostęp do konkretnego zdjęcia bez proszenia o szeroki dostęp do galerii.
-29. **Deklarowanie uprawnienia w manifeście.** Pokaż `uses-permission` dla `CAMERA` jako przykład bezpośredniego użycia aparatu. Powiąż deklarację z późniejszym sprawdzeniem stanu zgody.
-30. **Sprawdzenie zgody przed użyciem funkcji.** Na krótkim przykładzie pokaż `ContextCompat.checkSelfPermission()` i warunek `PackageManager.PERMISSION_GRANTED`.
-31. **Systemowa prośba o uprawnienie.** Pokaż osobny kontrakt `ActivityResultContracts.RequestPermission()`. Kliknięcie przycisku daje kontekst dla żądania, a callback zwraca `Boolean`.
-32. **Co robi aplikacja po zgodzie i odmowie.** Schemat prowadzi do wykonania akcji po zgodzie albo komunikatu w aplikacji po odmowie. Zapowiedz zastosowanie tego wzorca do `POST_NOTIFICATIONS`.
-33. **Pokaz Photo Pickera na emulatorze.** Prowadzący wybiera przygotowany obraz, pokazuje podgląd, otwiera picker ponownie i anuluje. Na karcie pozostaje poprzedni obraz.
+Intenty przypominamy krótko na przykładzie usługi. Przy zdjęciach, udostępnianiu i kontaktach wracamy do tego samego schematu. Pokazujemy, co karta przekazuje do Androida, który ekran otwiera system i co aplikacja dostaje z powrotem.
 
-**Czas.** 18 min na slajdy 18–32 i 9 min na pokaz ze slajdu 33. Osoba 2 przekazuje osobie 4 działający picker, przykładowy obraz i zachowanie na wypadek anulowania. [Activity Result API](https://developer.android.com/training/basics/intents/result) · [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker) · [Uprawnienia w czasie działania](https://developer.android.com/training/permissions/requesting)
+## Część 1 — Services
 
-## Część 3 — Powiadomienia i powrót do aplikacji
+1. **Integracja z platformą Android.** Zachowaj tytuł i skład zespołu. W podtytule wpisz nazwę z materiałów prowadzącego „Programowanie Urządzeń Android” i pozostaw oznaczenie „Laboratorium 4”.
+2. **Plan zajęć.** Na agendzie wpisz cztery bloki: „Wykład i pokazy — 55 min”, „Trzy zadania z omówieniem — 40 min”, „Pytania i dyskusja — 10 min” oraz „Praca własna — 15 min”. Pod agendą podaj pięć tematów z zakresu Lab 4.
+3. **Karta produktu.** Wstaw dwa zrzuty aktualnej aplikacji. Użyj krótkich podpisów „Dostępność, opis i powiadomienie”, „Zdjęcie z galerii lub aparatu” oraz „Udostępnianie, schowek i SMS”. Zapowiedz szczegóły w częściach 1–3.
+4. **Pięć mechanizmów Androida.** Wstaw krótką tabelę z pięcioma tematami Lab 4. Podaj po jednym zdaniu i znanym przykładzie dla usługi, odbiornika, dostawcy treści, uprawnień i powiadomień. Przypomnij ustnie, że kartę wyświetla `Activity`. Pod tabelą wpisz „Szczegóły i przykłady kodu w dalszych częściach prezentacji”.
+5. **Intent jako żądanie dla komponentu.** Krótko przypomnij akcję, komponent i extras. Pokaż jawny intent do `ProductCheckService::class.java` z ID produktu. Obok daj mały zrzut systemowego panelu z „Udostępnij kartę”, w którym Android wyszukuje aplikacje obsługujące `ACTION_SEND`. Szczegóły udostępniania są na slajdzie 37.
+6. **Do czego służy Service.** Wyjaśnij na przykładzie odtwarzania muzyki, że Android potrafi utrzymywać komponent pracy poza ekranem. W ćwiczeniu krótka symulacja sprawdzenia dostępności pozwala zobaczyć uruchomienie i zakończenie usługi.
+7. **Dwa sposoby użycia usługi.** Pokaż rozpoczęcie pracy przez `startService()` i połączenie z działającą usługą przez `bindService()`. Zapowiedz tryb foreground jako sposób wykonywania pracy widocznej dla użytkownika.
+8. **Service w manifeście.** Wstaw dwie linie z deklaracją `<service>` i `android:exported="false"` dla wewnętrznego `ProductCheckService`. Powiąż to z manifestem z wykładu 2, s. 37–40.
+9. **Start z przycisku na widocznym ekranie.** Pokaż listener „Sprawdź dostępność”, jawny `Intent` oraz `startService(intent)`. Na schemacie połącz kartę z usługą.
+10. **Cykl życia usługi uruchomionej.** Narysuj standardowy przepływ `onCreate()`, `onStartCommand()`, zakończenie pracy i `onDestroy()`. Podpisz, że kolejne żądanie startu trafia do `onStartCommand()`.
+11. **Kod `onStartCommand()`.** Na fragmencie `ProductCheckService.kt` wskaż odczyt wejścia, przygotowanie lokalnego wyniku, wysłanie zdarzenia `ACTION_PRODUCT_CHECKED` i `stopSelf(startId)`. Zaznacz, że `START_NOT_STICKY` pasuje do jednorazowego pokazu.
+12. **Service a wątek główny.** Wyjaśnij, że callbacki usługi domyślnie wykonują się na głównym wątku. W przykładzie robimy od razu krótką operację na gotowych danych. Wolne I/O potrzebuje rozwiązania asynchronicznego.
+13. **Bound Service.** Pokaż prosty schemat ekran–usługa z `bindService()`, `onBind()` i `unbindService()`. Przykład to ekran odtwarzacza, który łączy się z usługą, by odczytać bieżący stan.
+14. **Foreground Service.** Wstaw zrzut powiadomienia odtwarzacza i schemat `startForegroundService()`, a następnie `startForeground()`. Zasygnalizuj ograniczenia startu z tła oraz wymagania typu i związanych uprawnień zależne od `targetSdk`.
+15. **Gdzie wraca WorkManager z labu 3.** Pokaż przykład odtwarzania kontrolowanego przez użytkownika i przykład odroczonej synchronizacji z warunkiem sieci. Podpisz, które narzędzie pasuje do którego scenariusza.
+16. **Pokaz usługi.** Prowadzący klika „Sprawdź dostępność”, pokazuje wynik i trzy krótkie wpisy w Logcat z uruchomienia, obsługi żądania i zatrzymania usługi. Następna część wyjaśni, jak wynik trafia na kartę.
 
-34. **Powiadomienie lokalne.** Pokaż powiadomienie w panelu Androida. We wspólnej aplikacji publikuje je kliknięcie przycisku, a zakończenie synchronizacji jest przykładem zastosowania znanym z kontekstu labu 3.
-35. **Elementy powiadomienia.** Na zrzucie podpisz małą ikonę, tytuł i treść. Zaznacz obszar, którego dotknięcie otwiera kartę.
-36. **Zachowanie na różnych wersjach Androida.** Na osi zaznacz kanały powiadomień od API 26 i zgodę `POST_NOTIFICATIONS` od API 33. Starter celuje w API 33 lub nowsze, więc aplikacja decyduje, kiedy poprosić użytkownika o zgodę.
-37. **Parametry kanału.** Pokaż stałe ID, nazwę widoczną w ustawieniach i początkowy poziom ważności. Użyj jednego kanału „Karty produktów”.
-38. **Rejestracja kanału.** Pokaż `NotificationChannel` i `createNotificationChannel()` w funkcji wywoływanej przed publikacją. Podpisz, gdzie kod sprawdza próg API 26.
-39. **Ustawienia powiadomień użytkownika.** Na zrzucie systemowych ustawień pokaż przełącznik aplikacji i ustawienia kanału. Wyjaśnij, gdzie sprawdzić, czy system może wyświetlić powiadomienie.
-40. `POST_NOTIFICATIONS` **w manifeście.** Pokaż deklarację i przypomnij z części 2, gdzie jest wykonywane sprawdzenie zgody w czasie działania.
-41. **Decyzja po kliknięciu przycisku.** Pokaż na schemacie API poniżej 33 oraz dwa przypadki na API 33+, z przyznaną zgodą i bez zgody. Wskaż ścieżki do publikacji i do prośby systemowej.
-42. **Dialog i callback po zgodzie.** Na zrzucie pokaż dialog Androida. Po odpowiedzi pozytywnej callback wywołuje funkcję publikacji dla produktu.
-43. **Zachowanie po odmowie.** Pokaż komunikat na karcie, że powiadomienie jest wyłączone. Krótko wskaż, gdzie użytkownik może później zmienić zgodę.
-44. **Budowanie treści z** `NotificationCompat.Builder`**.** Na fragmencie kodu zaznacz ID kanału, `setSmallIcon()`, tytuł i treść. Użyj nazwy produktu w tytule.
-45. **Publikacja i identyfikator powiadomienia.** Pokaż `notify(id, notification)`. Na przykładzie ponownego kliknięcia wyjaśnij, że publikacja z tym samym ID aktualizuje aktywne powiadomienie.
-46. `PendingIntent` **do otwarcia karty.** Wróć do jawnego intentu ze slajdu 7. Pokaż opakowanie go w `PendingIntent.getActivity()` z `FLAG_IMMUTABLE`.
-47. **Dotknięcie powiadomienia.** Pokaż podpięcie akcji przez `setContentIntent()`. Wyjaśnij, jak `setAutoCancel(true)` usuwa powiadomienie po jego dotknięciu.
-48. **Cały przepływ publikacji.** Diagram pokazuje przycisk, sprawdzenie uprawnienia, publikację w kanale i powrót do karty. Zaznacz osobną ścieżkę odmowy z komunikatem w aplikacji.
-49. **Pokaz zgody i powiadomienia na emulatorze.** Na świeżej instalacji prowadzący pokazuje odmowę, potem ponawia próbę i wybiera zgodę. Następnie otwiera kartę z panelu powiadomień.
+**Czas.** 4 min na slajdy 1–4, 12 min na slajdy 5–15 i 3 min na pokaz. Osoba 1 bierze kod usługi i jej startu z projektu. Przygotowuje zrzuty całej karty oraz zapis przebiegu w Logcat. Bound Service i Foreground Service objaśnia schematami jako pojęcia z zakresu tematu. [Kod usługi](app/src/main/java/pl/edu/agh/lab4/ProductCheckService.kt) · [Kod ekranu](app/src/main/java/pl/edu/agh/lab4/ProductActivity.kt) · [Services](https://developer.android.com/develop/background-work/services) · [Bound services](https://developer.android.com/develop/background-work/services/bound-services) · [Foreground services](https://developer.android.com/develop/background-work/services/fgs/launch)
 
-**Czas.** 17 min na slajdy 34–48 i 8 min na pokaz ze slajdu 49. Osoba 3 przekazuje osobie 4 działający kanał, obsługę zgody i przykład powrotu do karty. [Kanały powiadomień](https://developer.android.com/develop/ui/compose/notifications/channels) · [Zgoda na powiadomienia](https://developer.android.com/develop/ui/compose/notifications/notification-permission) · [Budowanie powiadomienia](https://developer.android.com/develop/ui/compose/notifications/create-notification)
+## Część 2 — Broadcast Receivers i uprawnienia
 
-## Część 4 — Trzy krótkie zadania z TODO
+17. **Broadcast informuje o zdarzeniu.** Na schemacie pokaż źródło komunikatu, Androida i zainteresowanego odbiorcę. Podaj po jednym przykładzie z systemu, np. rozpoczęcie ładowania, i z aplikacji, np. zakończenie sprawdzenia dostępności.
+18. **Wysyłanie wyniku z usługi.** Pokaż fragment z `Intent(ACTION_PRODUCT_CHECKED)`, `setPackage(packageName)`, `putExtra(EXTRA_STATUS, …)` oraz `sendBroadcast()`. Podpisz, co opisuje akcja i skąd odbiorca bierze tekst statusu.
+19. **Odbiór w `onReceive()`.** Wstaw krótki Kotlin z `BroadcastReceiver`, sprawdzeniem akcji i odczytem wyniku. Pokaż, jak karta wyświetla „Produkt dostępny”.
+20. **Po co jest `IntentFilter`.** Zestaw nazwę akcji u nadawcy i tę samą nazwę w filtrze. Przy objaśnieniu wróć do slajdów 60–63 z wykładu 2.
+21. **Rejestracja zgodna z cyklem życia.** Pokaż `ContextCompat.registerReceiver()` w `onStart()` z `RECEIVER_NOT_EXPORTED` oraz `unregisterReceiver()` w `onStop()`. Wyjaśnij, kiedy nasłuchuje karta i dlaczego odbiorca ma przyjmować własne komunikaty aplikacji.
+22. **Rejestracja w kodzie i w manifeście.** Daj małą tabelę z czasem życia odbiorcy i przykładowym zastosowaniem. Przy manifeście zaznacz ograniczenia dla większości niejawnych broadcastów w aplikacjach celujących w API 26 lub wyżej.
+23. **Krótka reakcja odbiorcy.** Pokaż prostą zmianę widoku po komunikacie. Wskaż, że dłuższa praca potrzebuje osobnego mechanizmu i że w tym pokazie odbiór jest powiązany z widoczną kartą.
+24. **Pokaz broadcastu.** Prowadzący uruchamia sprawdzenie dostępności, zestawia wpis usługi w Logcat z nowym tekstem na karcie i wskazuje akcję zdarzenia w kodzie. Po ponownym wejściu na kartę powtarza sprawdzenie, żeby pokazać efekt ponownej rejestracji.
+25. **Uprawnienia Androida.** Zestaw zwykłe `INTERNET` z uprawnieniami wymagającymi zgody w czasie działania. Jako przykład z aplikacji pokaż `POST_NOTIFICATIONS` od Androida 13 (API 33).
+26. **Manifest i stan zgody.** Pokaż faktyczną linię `<uses-permission>` z manifestu karty oraz osobne sprawdzenie `ContextCompat.checkSelfPermission()` w `requestNotification()`. Na diagramie zaznacz drogę dla telefonu z API poniżej 33.
+27. **Zgoda i odmowa w kodzie.** Na fragmencie launchera `ActivityResultContracts.RequestPermission()` wskaż callback. Pokaż zrzut dialogu oraz dwa efekty z projektu. Zgoda pozwala opublikować powiadomienie, a odmowa wyświetla komunikat na karcie. Pokaz do końca ścieżki jest na slajdzie 43.
+28. **Zdjęcie z Photo Picker.** Wstaw 4–6 linii z `PickVisualMedia(ImageOnly)` i callbackiem otrzymującym URI. Na emulatorze wybierz jedno ze zdjęć z albumu Lab4, zatwierdź i pokaż podgląd na karcie. Android pozwala odczytać wybrany obraz, a aplikacja zachowuje prywatną kopię podglądu.
+29. **Zdjęcie z systemowego aparatu.** Pokaż schemat „plik w cache → URI → `TakePicture()` → podgląd”. Na emulatorze uruchom aparat, zrób i zatwierdź zdjęcie. Przy anulowaniu karta zachowuje poprzedni podgląd. Z Photo Picker karta dostaje URI, a aparat otrzymuje URI przygotowane przez kartę. Rozwinięcie `FileProvider` jest na slajdzie 36.
 
-### Slajdy i przebieg
+**Czas.** 7 min na slajdy 17–23, 2 min na pokaz broadcastu (24), 4 min na uprawnienia (25–27) i 5 min na zdjęcia (28–29). Osoba 2 przygotowuje fragment odbiornika i zrzuty dialogu zgody, wybieraka oraz aparatu. W kodzie zdjęć pokazuje launcher i obsługę wyniku. [Kod odbiornika](app/src/main/java/pl/edu/agh/lab4/ProductResultReceiver.kt) · [Kod zdjęć](app/src/main/java/pl/edu/agh/lab4/ProductPhotos.kt) · [Broadcasts](https://developer.android.com/develop/background-work/background-tasks/broadcasts) · [Uprawnienia w czasie działania](https://developer.android.com/training/permissions/requesting) · [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker)
 
-50. **Uruchomienie projektu.** Umieść link do startera, wskaż folder z `settings.gradle.kts` i pokaż zrzut gotowej karty. Starter udostępnijcie przed zajęciami, żeby uczestnicy mogli wcześniej uruchomić emulator i pobrać zależności.
-51. **Mapa TODO.** W jednej tabeli pokaż numer luki, plik, odsyłacz do slajdu i oczekiwany efekt. Wskaż `TASK.md` oraz wyszukiwanie `TODO(UCZESTNIK)` w Android Studio.
-52. **Zadanie 1 — udostępnij kartę.** Pokaż `ProductShare.kt`, gotowy tekst produktu oraz dwa miejsca do uzupełnienia. Na slajdzie podaj limit 7 min i odsyłacz do slajdów 11–15.
-53. **Sprawdzenie zadania 1.** Pokaż zrzut karty i panelu udostępniania. Uczestnicy sprawdzają treść z nazwą i ceną oraz powrót do karty po zamknięciu panelu.
-54. **Zadanie 2 — wybierz zdjęcie do podglądu.** Pokaż `ProductActivity.kt` z gotowym launcherem i metodą `showPreview(uri)`. Polecenie obejmuje uruchomienie wyboru i obsługę wyniku. Na slajdzie podaj limit 7 min i odsyłacz do slajdów 21–27.
-55. **Sprawdzenie zadania 2.** Pokaż kartę przed wyborem i po nim. Uwzględnij próbę ponownego otwarcia pickera i anulowania z zachowaniem wcześniejszego obrazu.
-56. **Zadanie 3 — pokaż powiadomienie.** Wskaż miejsca z decyzją o prośbie o zgodę i obsługą wyniku. Na slajdzie podaj limit 8 min i odsyłacz do slajdów 40–43.
-57. **Sprawdzenie zadania 3.** Podaj kolejność weryfikacji na API 33+ obejmującą odmowę, zgodę i otwarcie karty z powiadomienia. Dodaj zrzut spodziewanego powiadomienia.
-58. **Rozwiązania i materiały.** Zestaw po jednym kluczowym fragmencie rozwiązania z każdego zadania i pokaż efekty na emulatorze. Po zajęciach udostępnijcie wersję wzorcową.
+## Część 3 — Content Providers i powiadomienia
 
-**Czas od 1:20.** 5 min przerwy, 5 min na starter i instrukcję (slajdy 50–51), 7 min na udostępnianie (52–53), 7 min na wybór zdjęcia (54–55), 8 min na powiadomienia (56–57), 6 min na omówienie (58) i 2 min rezerwy.
+30. **Content Provider udostępnia dane przez interfejs Androida.** Pokaż schemat `karta → ContentResolver → ContentProvider → dane`. Zapowiedz przykłady z karty. `ProductProvider` obsługuje rekord, `FileProvider` udostępnia plik, a systemowy wybierak daje dostęp do danych wybranego kontaktu.
+31. **Anatomia URI `content://`.** Podpisz schemat, `authority`, ścieżkę i identyfikator na faktycznym URI `content://pl.edu.agh.lab4.products/products/1`. Zestaw to z URI pliku zaczynającym się od `content://pl.edu.agh.lab4.files/`.
+32. **Deklaracja dostawcy.** Wstaw `<provider>` z `android:authorities` i `android:exported="false"`. Wyjaśnij, że karta używa standardowego interfejsu odczytu z własnym, prywatnym providerem.
+33. **Co robi `ProductProvider.query()`.** Pokaż, jak provider rozpoznaje URI i zwraca próbny rekord z nazwą i opisem. Wskaż `MatrixCursor` jako prosty sposób zwrócenia danych testowych.
+34. **Zapytanie po stronie klienta.** Pokaż fragment `ProductReader.findDescription()` z `ContentResolver.query()`, wyborem kolumny opisu i `Dispatchers.IO`. URI określa, którego produktu szukamy, a `projection` określa żądane kolumny.
+35. **`Cursor` i pokaz odczytu.** Zaznacz `use`, `moveToFirst()` oraz odczyt opisu. Prowadzący klika „Pobierz opis” i wskazuje tekst „Bezprzewodowe słuchawki z etui ładującym”. Przy pustym wyniku gotowy kod wyświetla komunikat o braku opisu.
+36. **FileProvider w naszej Karcie produktu.** Wstaw skrócony wpis `ProductFileProvider` z manifestu, dwa wpisy z `product_file_paths.xml` i wywołanie `getUriForFile()`. Zestaw `card-exports/` dla odbiorcy pliku TXT i `product-camera/` dla zapisu przez aparat. Podkreśl, że aplikacja przekazuje URI konkretnego pliku oraz przyznaje dostęp do operacji, której potrzebuje odbiorca. [Manifest karty](app/src/main/AndroidManifest.xml) · [Katalogi FileProvider](app/src/main/res/xml/product_file_paths.xml)
+37. **Udostępnij kartę jako tekst lub TXT.** Wstaw dwa zrzuty systemowego panelu. W kodzie `ProductSharing.kt` zestaw `ACTION_SEND` z `EXTRA_TEXT` oraz `ACTION_SEND` z `EXTRA_STREAM`, `ClipData` i `FLAG_GRANT_READ_URI_PERMISSION`. Prowadzący otwiera oba warianty, pokazuje cenę i nazwę `karta-produktu.txt`, a potem zapowiada zmianę typu pliku na obraz w zadaniu 2.
+38. **Wybierz kontakt i otwórz szkic SMS.** Pokaż prosty przepływ z `ACTION_PICK`, odczytem numeru dla zwróconego URI i `ACTION_SENDTO` z `smsto:`. Wybierz Annę Testową i pokaż gotowy szkic z danymi karty. Android udostępnia wybrany numer, a użytkownik decyduje o wysłaniu wiadomości.
+39. **Skopiuj nazwę i cenę.** Wstaw trzy linie z `ClipData.newPlainText()` i `ClipboardManager.setPrimaryClip()`. Pokaż zrzut systemowego podglądu albo wklej skopiowany tekst do pola na emulatorze.
+40. **Powiadomienie i kanał od API 26.** Na zrzucie wskaż ikonę, tytuł „Słuchawki Nova” i treść. Pokaż ID `product_cards`, nazwę „Karty produktów” i decyzję użytkownika w ustawieniach kanału.
+41. **Zbuduj i opublikuj powiadomienie.** Na wycinku `ProductNotification.show()` wskaż `NotificationCompat.Builder`, małą ikonę, tytuł, treść i `NotificationManagerCompat.notify()`. Przypomnij kontrolę zgody dla API 33+ z części 2.
+42. **Otwórz kartę po dotknięciu.** Połącz jawny intent do `ProductActivity` z `PendingIntent.getActivity()`, `FLAG_IMMUTABLE` i `setContentIntent()`. Wskaż, że system wykona tę operację po dotknięciu powiadomienia.
+43. **Pokaz zgody i otwarcia karty.** Pokaż zrzut odmowy i komunikatu w aplikacji. Na przygotowanym emulatorze wykonaj ścieżkę ze zgodą, przejdź na ekran główny i otwórz kartę z panelu powiadomień. Przed zajęciami sprawdź stan `POST_NOTIFICATIONS`, żeby móc pokazać dialog.
+44. **Od przykładu do zadań.** Na slajdzie połącz sprawdzenie dostępności z zadaniem 1, udostępnianie pliku TXT z nową opcją udostępnienia zdjęcia w zadaniu 2 oraz ścieżkę zgody z zadaniem 3.
 
-### Propozycje luk w kodzie
+**Czas.** 4 min na slajdy 30–34, 1 min na pokaz opisu (35), 6 min na `FileProvider`, udostępnianie, kontakt i schowek (36–39), 3 min na kod powiadomień (40–42), 3 min na pokaz (43) i 1 min na przejście do ćwiczeń (44). Osoba 3 przygotowuje krótkie fragmenty kodu i zrzuty ekranów systemowych. Przy pokazie udostępniania, schowka i SMS-a wystarczy pokazać efekt w systemie. [Kod udostępniania](app/src/main/java/pl/edu/agh/lab4/ProductSharing.kt) · [Kod powiadomień](app/src/main/java/pl/edu/agh/lab4/ProductNotification.kt) · [FileProvider](https://developer.android.com/training/secure-file-sharing/setup-sharing) · [Udostępnianie przez `ACTION_SEND`](https://developer.android.com/training/sharing/send) · [Intenty kontaktu i SMS](https://developer.android.com/guide/components/intents-common) · [Schowek](https://developer.android.com/develop/ui/views/touch-and-input/copy-paste) · [Kanały](https://developer.android.com/develop/ui/compose/notifications/channels) · [Zgoda na powiadomienia](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
 
-Nazwy plików są robocze. Każde ćwiczenie ma własny przycisk i działa niezależnie od pozostałych.
+## Część 4 — Zadania, omówienia i praca własna
 
-| Zadanie i slajdy z teorią | Co działa w starterze | Co uzupełniają uczestnicy | Jak sprawdzić |
+| Czas od startu | Slajdy | Przebieg |
+|---|---:|---|
+| 0:55–1:00 (5 min) | 45–46 | Uruchomienie startera i mapa `TODO(UCZESTNIK)`. |
+| 1:00–1:11 (11 min) | 47–49 | Service + Broadcast Receiver. 1 min na polecenie, 7 min na kod, 3 min na pokaz i omówienie rozwiązania. |
+| 1:11–1:22 (11 min) | 50–52 | Nowa funkcja **Udostępnij zdjęcie** przez `FileProvider`. 1 min na polecenie, 7 min na kod, 3 min na pokaz i omówienie rozwiązania. |
+| 1:22–1:33 (11 min) | 53–55 | Uprawnienie i powiadomienie. 1 min na polecenie, 7 min na kod, 3 min na pokaz i omówienie rozwiązania. |
+| 1:33–1:35 (2 min) | 56 | Domknięcie części praktycznej i rezerwa techniczna. |
+| 1:35–1:45 (10 min) | 57 | Pytania i dyskusja. |
+| 1:45–2:00 (15 min) | 58 | Samodzielna praca uczestników z przykładami z zajęć. |
+
+### Slajdy do ćwiczeń
+
+45. **Uruchom starter.** Link do projektu w **Files** na kanale grupy, folder z `settings.gradle.kts`, wybór emulatora i zrzut oczekiwanej karty.
+46. **Mapa TODO.** Dla każdej luki pokaż numer, plik, oczekiwany efekt i slajdy z teorią. Wskaż `TASK.md` oraz sposób wyszukania `TODO(UCZESTNIK)` w Android Studio.
+47. **Zadanie 1 — sprawdź dostępność.** Polecenie obejmuje wywołanie usługi i pokazanie wyniku w odbiorcy broadcastu. Podaj dwa pliki, limit 7 min i odsyłacze do slajdów 8–12 i 17–23.
+48. **Samodzielne sprawdzenie zadania 1.** Na ekranie zostaw oczekiwany napis „Produkt dostępny” oraz filtr `tag:ProductCheckService` do obserwacji startu i zakończenia usługi w Logcat. Uczestnicy uzupełniają kod i uruchamiają kartę.
+49. **Rozwiązanie zadania 1.** Od razu po upływie czasu pokaż jawny intent i krótki kod `onReceive()`. Przejdź na emulatorze od kliknięcia do wyświetlenia statusu.
+50. **Zadanie 2 — udostępnij zdjęcie produktu.** Starter ma trzecią opcję **Jako zdjęcie** w menu „Udostępnij kartę”, obok tekstu i TXT. Uczestnik uzupełnia dwie luki dotyczące URI i intencji udostępnienia obrazu. Podaj limit 7 min i odsyłacz do slajdów 36–37.
+51. **Samodzielne sprawdzenie zadania 2.** Pokaż oczekiwany systemowy panel z podglądem obrazu. Uczestnik może wykonać próbę od razu z grafiką dołączoną do startera. Kto ma zdjęcie na karcie, może sprawdzić, czy panel pokazuje właśnie ten obraz.
+52. **Rozwiązanie zadania 2.** Pokaż wywołanie `uriFor()` i fragment `ACTION_SEND` z `image/png`, `EXTRA_STREAM` i prawem odczytu. Na emulatorze otwórz panel z podglądem. Wskaż w kodzie URI pliku, którego dotyczy przyznany dostęp.
+53. **Zadanie 3 — opublikuj powiadomienie po zgodzie.** Wskaż gotowy launcher i funkcję publikacji. Podaj limit 7 min i odsyłacze do slajdów 25–27 i 40–43.
+54. **Samodzielne sprawdzenie zadania 3.** Na emulatorze API 33+ uczestnicy sprawdzają odmowę, zgodę i otwieranie karty. Pokaż zrzut dialogu i oczekiwanego powiadomienia.
+55. **Rozwiązanie zadania 3.** Pokaż warunek przed wywołaniem launchera oraz callback zgody. Na emulatorze sprawdź odmowę i publikację oraz otwórz kartę z panelu.
+56. **Materiały po ćwiczeniach.** Pokaż link do wersji wzorcowej i do `TASK.md` z krokami sprawdzenia. Uczestnicy mogą z nich skorzystać w ostatnich 15 min.
+57. **Pytania i dyskusja.** Przykładowe pytania na ten blok dotyczą zatrzymania usługi, zakresu nasłuchu odbiornika, roli URI i zachowania po odmowie zgody. W odpowiedziach wracaj do działających przykładów.
+58. **Ostatnie 15 min — praca własna.** Uczestnik wybiera jedną małą zmianę z listy poniżej. Na slajdzie pozostaw przykłady funkcji, miejsca w kodzie i pomysł na szybkie sprawdzenie efektu. Każdy pracuje we własnym tempie.
+
+### Luki do przygotowania w starterze
+
+| Zadanie | Gotowe w starterze | Co uzupełniają uczestnicy | Oczekiwany efekt |
 |---|---|---|---|
-| **1. Udostępnij kartę** (7 min, slajdy 11–15) | `ProductShare.kt`, gotowy tekst z nazwą i ceną, przycisk wywołuje funkcję udostępniania. | `TODO(UCZESTNIK) 1a` — ustaw akcję `ACTION_SEND`, typ `text/plain` i `EXTRA_TEXT`. `1b` — uruchom wybór aplikacji przez `Intent.createChooser()`. | „Udostępnij” otwiera panel systemowy z tekstem produktu. Wstecz wraca do karty. |
-| **2. Dodaj zdjęcie do podglądu** (7 min, slajdy 21–27) | `ProductActivity.kt`, zarejestrowany launcher Photo Pickera, klikalny przycisk i gotowa funkcja `showPreview(uri)`. | `TODO(UCZESTNIK) 2a` — uruchom launcher dla obrazów. `2b` — przekaż wybrane `Uri` do podglądu, a przy `null` zachowaj bieżący obraz. | Wybierz plik graficzny, sprawdź podgląd, otwórz picker ponownie i anuluj. Pierwsze zdjęcie nadal jest widoczne. |
-| **3. Pokaż powiadomienie** (8 min, slajdy 40–43) | `ProductActivity.kt` i `ProductNotification.kt`. Manifest, launcher uprawnienia, kanał, builder z ikoną i `PendingIntent` są gotowe. | `TODO(UCZESTNIK) 3a` — uzupełnij decyzję po kliknięciu. Na API 33+ bez zgody uruchom gotową prośbę, w pozostałych przypadkach wywołaj funkcję publikacji. `3b` — w callbacku po zgodzie pokaż powiadomienie, po odmowie wywołaj gotowy komunikat. | Na świeżej instalacji z API 33+ odmów zgody i sprawdź komunikat. Ponów próbę i wybierz „Zezwól”. Powiadomienie ma pojawić się od razu, a dotknięcie ma otworzyć kartę. Kolejne kliknięcie przycisku publikuje powiadomienie bez dialogu. |
+| **1. Service i Broadcast Receiver** | `ProductCheckService.kt` z `onStartCommand()`, wynikiem z lokalnych danych, wysłaniem zdarzenia do własnego pakietu i `stopSelf(startId)`. Wpis `<service>`, filtr, rejestracja odbiornika i przycisk są gotowe. | **1a** w `ProductActivity.kt` tworzy jawny `Intent` do usługi i uruchamia ją z widocznej karty. **1b** w `ProductResultReceiver.kt` odczytuje status dla właściwej akcji i przekazuje go do gotowej funkcji aktualizacji widoku. | Kliknięcie „Sprawdź dostępność” pokazuje status. Logcat potwierdza, że usługa kończy pracę. |
+| **2. Udostępnij zdjęcie przez FileProvider** | Wpis menu **Jako zdjęcie**, obsługa menu i systemowego panelu, `ProductFileProvider` oraz przygotowanie pliku PNG w `cacheDir/card-exports/`. Gotowy kod używa zdjęcia z karty lub małej grafiki demonstracyjnej ze startera. | **2a** w `ProductSharing.kt` zamienia gotowy `File` na `content://` przez `ProductFileProvider.uriFor()`. **2b** uzupełnia szkielet `ACTION_SEND` o `image/png`, `EXTRA_STREAM` i `FLAG_GRANT_READ_URI_PERMISSION`. Przygotowane `ClipData` korzysta z tego samego URI. | Android otwiera panel udostępniania obrazu z jego podglądem. Uczestnik może uruchomić zadanie na pustej galerii. |
+| **3. Uprawnienie i powiadomienie** | Zgłoszenie `POST_NOTIFICATIONS` w manifeście, launcher, kanał, `ProductNotification.kt` z małą ikoną oraz `PendingIntent` do karty. | **3a** w `ProductActivity.kt` wybiera po kliknięciu między publikacją a prośbą o uprawnienie na API 33+. **3b** w callbacku publikuje po zgodzie lub wywołuje gotowy komunikat po odmowie. | Po zgodzie pojawia się powiadomienie, a dotknięcie otwiera kartę. Po odmowie aplikacja pokazuje komunikat. |
 
-### Przygotowanie startera przez zespół
+### Przygotowanie i udostępnienie materiałów
 
-1. Osoby 1–3 przekazują osobie 4 po jednym działającym przykładzie i krokach weryfikacji. Osoba 4 łączy je w projekcie wzorcowym, a następnie przygotowuje wersję startową z krótkimi, kompilującymi się zaślepkami. W trakcie zajęć osoby 1–3 pomagają przy swoim zadaniu.
-2. W `TASK.md` wpisz wymagania uruchomienia, mapę luk i po jednym scenariuszu ręcznym na zadanie. Dodaj po dwie rozwijane podpowiedzi, od wskazania API do fragmentu kodu z luką. Przykładowy obraz dołącz do paczki i podaj sposób wgrania go na emulator. Proponowany wspólny emulator na zajęcia to API 36, zgodnie ze środowiskiem używanym w poprzednich labach, z działającym Photo Pickerem i odbiorcą tekstu.
-3. Na próbie odpalcie zarówno czysty starter, jak i wersję wzorcową. Sprawdźcie, czy każde zadanie można wykonać w wyznaczonym czasie i czy efekt jest widoczny od razu. Przygotujcie zrzuty udostępniania, pickera i powiadomienia na wypadek problemu z pokazem.
+1. Osoby 1–3 dostarczają slajdy, scenariusze i zrzuty z działającej aplikacji. Osoba 4 przygotowuje wersję wzorcową z dodatkową opcją **Jako zdjęcie**, a z niej tworzy kompilujący się starter. Do luk wstawia komentarze `TODO(UCZESTNIK)` z numerami i bezpieczne wartości tymczasowe. Każde zadanie powinno dać się wykonać bez uzupełniania wcześniejszego.
+2. `TASK.md` powinien zawierać mapę luk, odsyłacze do slajdów, po dwie stopniowane podpowiedzi i kroki weryfikacji. Można przejąć format z labu 3, gdzie mapa łączyła każdą lukę z plikiem i oczekiwanym efektem. [Lab 3, slajdy 58–59](../lab3/lab3-siec_i_synchronizacja_danych.pdf#page=58) · [Instrukcja labu 3](../lab3/Gadzetownia-task/gadzetownia-main/TASK.md)
+3. Przed zajęciami sprawdźcie instalację startera po świeżym Gradle Sync, każde ćwiczenie oddzielnie i oba wyniki zgody. Projekt kompiluje się z SDK 37, a demo i testy wykonano na **Medium Phone API 37**. Do ćwiczenia zgody potrzebny jest emulator lub telefon z API 33+. Przekażcie starter wcześniej, żeby w sali zostało pełne 7 min na kod w każdym zadaniu.
+4. Zgodnie z instrukcją prowadzącego zamieśćcie **PDF, starter i `TASK.md` w sekcji Files na kanale grupy**. Zaplanujcie dostęp do wersji wzorcowej po pokazach rozwiązań, tak żeby można jej było użyć w bloku pracy własnej. [Zasady udostępniania, s. 2](../wyklady/General/General/00-lab-intro.pdf#page=2)
+
+### Propozycje rozszerzeń na 15 minut pracy własnej
+
+- **Skopiuj pełną kartę.** Uzupełnij tekst w schowku o opis odczytany przez gotowy `ProductReader`. W `ProductSharing.kt` przygotuj `ClipData` z nazwą, ceną i opisem, a efekt sprawdź przez wklejenie tekstu.
+- **Otwórz kartę z załadowanym opisem.** Dodaj do intentu w `ProductNotification.kt` informację „pobierz opis po otwarciu”. Odczytaj ją w `onCreate()` oraz `onNewIntent()` i użyj istniejącej funkcji pobierania. Sprawdź efekt z ekranu głównego i przy karcie otwartej wcześniej.
+- **Wyświetl stan pusty providera.** Użyj gotowego `ProductReader` z nieistniejącym ID i pokaż komunikat o braku opisu. Jako zamiennik zadania 2 wariant może mieć dwie luki w `ProductReader.kt`. Pierwsza obejmuje wywołanie `query()`, druga odczyt przez `Cursor.use`. Wtedy uczestnik sprawdza istniejący rekord i brak wyniku.
 
 ## Wspólna edycja i eksport do PDF
 
-**PowerPoint w przeglądarce na uczelnianym SharePoincie.** W prezentacji podlinkowanej na początku dokumentu dodajcie cztery sekcje i sprawdźcie dostęp całego zespołu. Każdy pracuje w swojej sekcji, korzystając ze wspólnego motywu 16:9. Po wspólnej próbie jedna osoba eksportuje PDF i sprawdza kolejność slajdów, link do startera oraz czytelność fragmentów kodu. W PowerPoint w przeglądarce służy do tego **Plik → Eksportuj → Pobierz jako PDF**.
+Każdy edytuje swoją sekcję we wspólnym PowerPoincie. Przed eksportem zaktualizujcie agendę na slajdzie 2 według nowego harmonogramu i sprawdźcie odsyłacze z mapy TODO. Gotowy PDF można nazwać `lab4-integracja-z-platforma-android.pdf`. [Eksport PowerPointa do PDF](https://support.microsoft.com/en-us/powerpoint/training/save-powerpoint-presentations-as-pdf-files)
