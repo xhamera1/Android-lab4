@@ -5,8 +5,12 @@ import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.OpenableColumns
+import androidx.core.content.IntentCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -72,6 +76,38 @@ class ProductSharingTest {
         } finally {
             resolver.delete(uri, null, null)
             resolver.delete(nextUri, null, null)
+        }
+    }
+
+    @Test
+    fun imageSharingExposesAReadablePngFromThePhotoOrTheCardGraphic() = runBlocking {
+        val photo = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888)
+        val withPhoto = sharing.shareImage(product, photo)
+        val withoutPhoto = sharing.shareImage(product, null)
+        val uri = requireNotNull(withPhoto.clipData).getItemAt(0).uri
+        val fallbackUri = requireNotNull(withoutPhoto.clipData).getItemAt(0).uri
+        val resolver = context.contentResolver
+
+        try {
+            assertEquals(Intent.ACTION_SEND, withPhoto.action)
+            assertEquals("image/png", withPhoto.type)
+            assertEquals(uri, IntentCompat.getParcelableExtra(withPhoto, Intent.EXTRA_STREAM, Uri::class.java))
+            assertEquals("${context.packageName}.files", uri.authority)
+            assertTrue(withPhoto.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+            assertNotEquals(uri, fallbackUri)
+            requireNotNull(resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null))
+                .use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("zdjecie-produktu.png", cursor.getString(0))
+                }
+            val shared = requireNotNull(resolver.openInputStream(uri)).use { BitmapFactory.decodeStream(it) }
+            assertEquals(40, shared.width)
+            assertEquals(30, shared.height)
+            val fallback = requireNotNull(resolver.openInputStream(fallbackUri)).use { BitmapFactory.decodeStream(it) }
+            assertTrue(fallback.width > 0 && fallback.height > 0)
+        } finally {
+            resolver.delete(uri, null, null)
+            resolver.delete(fallbackUri, null, null)
         }
     }
 
