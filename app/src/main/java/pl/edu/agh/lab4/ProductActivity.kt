@@ -280,6 +280,10 @@ class ProductActivity : AppCompatActivity() {
                     shareFile()
                     true
                 }
+                R.id.share_as_image -> {
+                    shareImage()
+                    true
+                }
                 else -> false
             }
         }
@@ -293,6 +297,19 @@ class ProductActivity : AppCompatActivity() {
                 openShareSheet(sharing.shareFile(product))
             } catch (_: IOException) {
                 showStatus(binding.sharingStatusText, R.string.share_file_error)
+            } finally {
+                binding.shareProductButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun shareImage() {
+        binding.shareProductButton.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                openShareSheet(sharing.shareImage(product, photos.load()))
+            } catch (_: IOException) {
+                showStatus(binding.sharingStatusText, R.string.share_image_error)
             } finally {
                 binding.shareProductButton.isEnabled = true
             }

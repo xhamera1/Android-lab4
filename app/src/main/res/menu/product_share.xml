@@ -6,4 +6,7 @@
     <item
         android:id="@+id/share_as_file"
         android:title="@string/share_as_file" />
+    <item
+        android:id="@+id/share_as_image"
+        android:title="@string/share_as_image" />
 </menu>

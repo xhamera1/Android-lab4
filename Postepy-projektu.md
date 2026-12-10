@@ -2,6 +2,39 @@
 
 Karta **Słuchawki Nova** to działający przykład do Lab 4. Nazwa, cena i opis pochodzą z jednego lokalnego rekordu w [DemoProducts.kt](app/src/main/java/pl/edu/agh/lab4/DemoProducts.kt). Po pobraniu zależności projekt można uruchomić i pokazać bez dostępu do internetu.
 
+## Stan prac zespołu (10.12)
+
+> Folder `docs/` (slajdy, scenariusze, zadania części 4 i generator startera) jest tylko na gałęzi [`feature/part3-part4-materials`](../../tree/feature/part3-part4-materials/docs). Linki do `docs/` poniżej działają na tej gałęzi.
+
+| Część | Osoba | Co jest gotowe | Gdzie |
+|---|---|---|---|
+| Aplikacja demo | – | Działa wszystkich 9 funkcji karty, testy jednostkowe i instrumentacyjne. | [app/](app/) |
+| 1. Services | osoba 1 | Slajdy 1–17 we wspólnym PowerPoincie. Jest o jeden slajd więcej niż w planie, więc kolejne numery mogą się przesunąć. | `docs/Integracja z platformą Android.pptx` (kopia lokalna) |
+| 2. Broadcast Receivers i uprawnienia | osoba 2 | W kopii decku brak slajdów 18–29. | – |
+| 3. Content Providers i powiadomienia | osoba 3 | Slajdy 30–44 z notatkami prelegenta, scenariusz pokazów, zrzuty z emulatora. | [docs/czesc3/](docs/czesc3/) |
+| 4. Zadania i praca własna | osoba 4 + wsparcie osoby 3 | Gotowe: wersja wzorcowa z „Jako zdjęcie”, generator startera z lukami 1a–3b, `TASK.md`, przewodnik prowadzącego z rozwiązaniami i zrzutami. Brakuje slajdów 45–58. | [docs/czesc4/](docs/czesc4/) |
+
+### Materiały części 3
+
+- [Czesc3-ContentProviders-i-powiadomienia.pptx](docs/czesc3/Czesc3-ContentProviders-i-powiadomienia.pptx) zawiera 15 slajdów na wzorcu wspólnego decku. Wstawia się je przez **Narzędzia główne → Nowy slajd → Użyj ponownie slajdów**. Notatki prelegenta podają tekst i czas każdego slajdu.
+- [SCENARIUSZ.md](docs/czesc3/SCENARIUSZ.md) zawiera plan minutowy, przygotowanie emulatora (kontakt testowy, reset zgody na powiadomienia), pokazy krok po kroku i odpowiedzi na typowe pytania.
+- W [docs/czesc3/zrzuty/](docs/czesc3/zrzuty/) są zrzuty z emulatora: karta, panel udostępniania, szkic SMS, dialog zgody, powiadomienie i kanał. Mogą się przydać innym częściom, np. dialog zgody w części 2.
+
+### Materiały części 4
+
+- [PRZEWODNIK-PROWADZACEGO.md](docs/czesc4/PRZEWODNIK-PROWADZACEGO.md) zawiera harmonogram slajdów 45–58, polecenia, rozwiązania, typowe błędy uczestników, odpowiedzi na pytania do dyskusji i rozwiązania rozszerzeń.
+- [TASK.md](docs/czesc4/TASK.md) to instrukcja dla uczestników: mapa luk, po dwie podpowiedzi, kroki sprawdzenia i praca własna.
+- [make_starter.py](docs/czesc4/make_starter.py): `python docs/czesc4/make_starter.py` tworzy w `dist/` starter i wersję wzorcową wraz z ZIP-ami do wrzucenia na Files. Starter powstaje z aktualnego kodu, więc po zmianach w aplikacji wystarczy uruchomić skrypt ponownie.
+- Sprawdzone 10.12 na emulatorze API 36: starter się kompiluje, a niewypełnione luki nie powodują awarii. W wersji wzorcowej przechodzi 12 testów instrumentacyjnych i lint.
+
+### Środowisko: znane problemy (sprawdzone 10.12 na Windows)
+
+- **Gradle potrzebuje pełnego JDK 25.** Jeśli budowanie kończy się błędem `jlink executable ... does not exist`, Gradle wybrał JRE bez `jlink`, np. z rozszerzenia Java w VS Code. Rozwiązanie: w `%USERPROFILE%\.gradle\gradle.properties` ustaw `org.gradle.java.installations.auto-detect=false` oraz `org.gradle.java.installations.paths=C:/Program Files/Android/Android Studio/jbr`. JBR z Android Studio to pełny JDK 25.
+- **Pakiety SDK:** potrzebne są *Android SDK Platform 37.0* i *Build-Tools 36.0.0*. Zainstalujesz je w SDK Managerze.
+- **Emulator:** obraz API 37 na jednym z komputerów nie uruchamiał się (adb „offline” ponad 20 min). Emulator **API 36** działa poprawnie i wystarcza do wszystkich pokazów, łącznie z dialogiem zgody, który wymaga API 33 lub nowszego.
+- **`ProductNotificationTest` bywa niestabilny.** Sprawdza listę powiadomień zaraz po `notify()`, a system dodaje powiadomienie asynchronicznie. Po ponownym uruchomieniu test przechodzi. Pozostałe 10 testów instrumentacyjnych przechodzi na API 36.
+- `connectedDebugAndroidTest` odinstalowuje aplikację po testach. Przed pokazem zainstaluj ją ponownie przez **Run**.
+
 ## Co już działa
 
 | Funkcja | Przebieg w aplikacji | Kod do pokazania na slajdach |
@@ -9,7 +42,7 @@ Karta **Słuchawki Nova** to działający przykład do Lab 4. Nazwa, cena i opis
 | **Sprawdź dostępność** | Karta przekazuje ID produktu jawnym intentem do krótkiej usługi. Usługa wysyła wynik broadcastem ograniczonym do własnej aplikacji i kończy pracę. Odbiornik aktywny podczas wyświetlania karty aktualizuje napis. | [ProductActivity.kt](app/src/main/java/pl/edu/agh/lab4/ProductActivity.kt), [ProductCheckService.kt](app/src/main/java/pl/edu/agh/lab4/ProductCheckService.kt), [ProductResultReceiver.kt](app/src/main/java/pl/edu/agh/lab4/ProductResultReceiver.kt) |
 | **Pobierz opis** | `ContentResolver` odczytuje opis po URI `content://pl.edu.agh.lab4.products/products/1`. Zwrócony `Cursor` jest zamykany po odczycie. Odczyt odbywa się poza głównym wątkiem. | [ProductProvider.kt](app/src/main/java/pl/edu/agh/lab4/ProductProvider.kt), [ProductReader.kt](app/src/main/java/pl/edu/agh/lab4/ProductReader.kt) |
 | **Pokaż powiadomienie** | Od API 33 aplikacja sprawdza zgodę `POST_NOTIFICATIONS`. Po zgodzie publikuje powiadomienie w kanale „Karty produktów”. Dotknięcie go otwiera kartę przez `PendingIntent`. Po odmowie karta pokazuje komunikat. | [ProductActivity.kt](app/src/main/java/pl/edu/agh/lab4/ProductActivity.kt), [ProductNotification.kt](app/src/main/java/pl/edu/agh/lab4/ProductNotification.kt) |
-| **Udostępnij kartę** | Menu daje wybór **Jako tekst** albo **Jako plik TXT**. W obu przypadkach Android otwiera systemowy panel. W drugim dostaje URI pliku `karta-produktu.txt` z `FileProvider` i czasowym prawem odczytu. | [ProductSharing.kt](app/src/main/java/pl/edu/agh/lab4/ProductSharing.kt), [ProductFileProvider.kt](app/src/main/java/pl/edu/agh/lab4/ProductFileProvider.kt), [product_file_paths.xml](app/src/main/res/xml/product_file_paths.xml) |
+| **Udostępnij kartę** | Menu daje wybór **Jako tekst**, **Jako plik TXT** albo **Jako zdjęcie**. W każdym przypadku Android otwiera systemowy panel. Przy pliku i zdjęciu dostaje URI z `FileProvider` (`karta-produktu.txt` albo `zdjecie-produktu.png`) i czasowe prawo odczytu. Zdjęcie to fotografia z karty, a gdy jej nie ma, wygenerowana grafika z nazwą i ceną. | [ProductSharing.kt](app/src/main/java/pl/edu/agh/lab4/ProductSharing.kt), [ProductFileProvider.kt](app/src/main/java/pl/edu/agh/lab4/ProductFileProvider.kt), [product_file_paths.xml](app/src/main/res/xml/product_file_paths.xml) |
 | **Wybierz zdjęcie** | Photo Picker udostępnia wybrany obraz. Aplikacja zapisuje jego podgląd prywatnie i odtwarza go po ponownym otwarciu karty. | [ProductActivity.kt](app/src/main/java/pl/edu/agh/lab4/ProductActivity.kt), [ProductPhotos.kt](app/src/main/java/pl/edu/agh/lab4/ProductPhotos.kt) |
 | **Zrób zdjęcie** | Systemowy aparat zapisuje zdjęcie pod przekazanym URI `FileProvider`. Po zatwierdzeniu zdjęcie pojawia się na karcie. Przerwanie wyboru albo fotografowania zachowuje dotychczasowe zdjęcie. | [ProductActivity.kt](app/src/main/java/pl/edu/agh/lab4/ProductActivity.kt), [ProductPhotos.kt](app/src/main/java/pl/edu/agh/lab4/ProductPhotos.kt) |
 | **Wybierz zdjęcie demo** | Aplikacja odczytuje listę obrazów dołączonych do APK i zapisuje podgląd wybranego zdjęcia. Funkcja działa także na urządzeniu z pustą galerią. | [Pliki JPG](app/src/main/assets/demo-photos/), [ProductPhotos.kt](app/src/main/java/pl/edu/agh/lab4/ProductPhotos.kt) |
@@ -64,6 +97,7 @@ Test powiadomienia przyznaje zgodę testowanej aplikacji na emulatorze. Dialog n
 
 ## Co dalej
 
-1. Zrobić zrzuty karty przed i po sprawdzeniu dostępności, fragmentów kodu, Logcat i panelu powiadomień do prezentacji.
-2. Rozpisać zadania w `TASK.md` i przygotować osobną wersję startową z lukami TODO na podstawie tej działającej wersji.
-3. Sprawdzić czas każdego zadania na próbie i umieścić materiały dla grupy w sekcji **Files** na kanale zajęć.
+1. ~~Zrzuty do prezentacji~~: zrzuty części 1 są w decku, a części 3 w [docs/czesc3/zrzuty/](docs/czesc3/zrzuty/). Część 2 potrzebuje jeszcze zrzutów odbiornika, Photo Pickera i aparatu.
+2. Wstawić slajdy części 2 i 3 do wspólnego PowerPointa i poprawić numery slajdów w odsyłaczach (slajd 44 i mapa TODO).
+3. Część 4: przygotować slajdy 45–58 według [przewodnika](docs/czesc4/PRZEWODNIK-PROWADZACEGO.md), wygenerować paczki skryptem i wrzucić starter oraz `TASK.md` na Files.
+4. Sprawdzić czas każdego zadania na próbie i umieścić materiały dla grupy w sekcji **Files** na kanale zajęć.
